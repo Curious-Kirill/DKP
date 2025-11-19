@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { colors } from "../../colors/colors";
 import { Typography } from "../../fonts/typography";
-import { Icon } from "../icon";
+import { Icon } from "../icon/Icon";
 // поправь путь к Icon под свой проект
 
 type Props = {

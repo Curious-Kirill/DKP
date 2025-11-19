@@ -1,0 +1,8 @@
+import React from 'react';
+import Svg, { Path } from 'react-native-svg';
+
+export const Play24 = ({ color = '#000' }) => (
+  <Svg width={24} height={24} viewBox="0 0 24 24">
+    <Path d="M4.5 5.65314C4.5 4.22614 6.029 3.32314 7.279 4.01014L18.819 10.3571C20.114 11.0691 20.114 12.9301 18.819 13.6431L7.28 19.9901C6.03 20.6771 4.501 19.7731 4.501 18.3471L4.5 5.65314Z" fill={color} fillRule="evenodd" clipRule="evenodd" />
+  </Svg>
+);

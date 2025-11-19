@@ -9,9 +9,9 @@ import {
 } from "react-native";
 import { colors } from "../../colors/colors";
 import { Typography } from "../../fonts/typography";
-import { Icon } from "../icon"; // твой Icon компонент
 import MaskInput, { Masks } from "react-native-mask-input";
 import { IconName24 } from "../icon/types";
+import { Icon } from "../icon/Icon";
 
 type Props = {
   value: string;
@@ -107,7 +107,7 @@ export const PhoneInput: React.FC<Props> = ({
       {/* Ошибка */}
       {showError && (
         <View style={s.errorContainer}>
-          <Icon name="exclamation-circle" size={16} color={colors.Error["900"]} />
+          <Icon name="exclamation-circle-outline" size={24} color={colors.Error["500"]} />
           <Text
             style={[
               Typography["Caption 1 / Regular"],

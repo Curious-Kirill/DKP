@@ -1,0 +1,8 @@
+import React from 'react';
+import Svg, { Path } from 'react-native-svg';
+
+export const AccountTree24 = ({ color = '#000' }) => (
+  <Svg width={24} height={24} viewBox="0 0 24 24">
+    <Path d="M9 3H5C3.89543 3 3 3.89543 3 5V9C3 10.1046 3.89543 11 5 11H9C10.1046 11 11 10.1046 11 9V5C11 3.89543 10.1046 3 9 3Z" fill={color} /><Path d="M7 11V15C7 15.5304 7.21071 16.0391 7.58579 16.4142C7.96086 16.7893 8.46957 17 9 17H13" fill={color} /><Path d="M19 13H15C13.8954 13 13 13.8954 13 15V19C13 20.1046 13.8954 21 15 21H19C20.1046 21 21 20.1046 21 19V15C21 13.8954 20.1046 13 19 13Z" fill={color} />
+  </Svg>
+);

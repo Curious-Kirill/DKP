@@ -6,8 +6,10 @@ import {
   View,
   Platform,
   Alert,
+  TextInput,
+  TouchableOpacity,
 } from "react-native";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { colors } from "../../core/colors/colors";
 import { ScreenHeight, ScreenWidth } from "../../core/hooks/useDimensions";
 import { Typography } from "../../core/fonts/typography";
@@ -30,6 +32,11 @@ export const Onboarding = () => {
   const isCheckboxValid = accepted === true;
   const showErrors = step === 1 && triedSubmit && (!isPhoneValid || !isCheckboxValid);
 
+  const [code, setCode] = useState(["", "", "", "", "", ""]);
+  const [codeError, setCodeError] = useState(false);
+  const [timer, setTimer] = useState(120);
+  const inputsRef = useRef<Array<any>>([]);
+
   const nextStep = () => {
     if (step === 0) {
       scrollRef.current?.scrollTo({
@@ -44,8 +51,52 @@ export const Onboarding = () => {
     setTriedSubmit(true);
 
     if (isPhoneValid && isCheckboxValid) {
-      Alert.alert("Отправляем код на номер", phone);
+      // Alert.alert("Отправляем код на номер", phone);
+      setStep(2)
     }
+  };
+
+  useEffect(() => {
+    if (step === 2) {
+      setTimer(120);
+      setCode(["", "", "", "", "", ""]);
+      setCodeError(false);
+    }
+  }, [step]);
+
+  useEffect(() => {
+    if (timer <= 0) return;
+    const id = setInterval(() => setTimer(t => t - 1), 1000);
+    return () => clearInterval(id);
+  }, [timer]);
+
+  const onChangeCode = (index: number, value: string) => {
+    if (value.length > 1) return;
+
+    const newCode = [...code];
+    newCode[index] = value;
+    setCode(newCode);
+    setCodeError(false);
+
+    // автоматический переход на следующее поле
+    if (value && index < 5) {
+      inputsRef.current[index + 1]?.focus();
+    }
+  };
+  const submitCode = () => {
+    const entered = code.join("");
+
+    if (entered.length < 6) {
+      setCodeError(true);
+      return;
+    }
+
+    if (entered !== "111111") { // пример неправильного кода
+      setCodeError(true);
+      return;
+    }
+
+    Alert.alert("Код верный!");
   };
 
   return (
@@ -171,6 +222,128 @@ export const Onboarding = () => {
             </Text>
           </View>
         )}
+        {step === 2 && (
+            <View style={s.codeBlock}>
+              <Text
+                style={[
+                  Typography["Title 3 / Emphasized"],
+                  { textAlign: "center", color: "white" }
+                ]}
+              >
+                Введите код
+              </Text>
+
+              <Text
+                style={[
+                  Typography["Callout / Regular"],
+                  {
+                    color: hexToRgba("#EBEBF5", 0.6),
+                    textAlign: "center",
+                    marginTop: 4,
+                  },
+                ]}
+              >
+                Код подтверждения был отправлен вам в{"\n"}Telegram или по SMS
+              </Text>
+
+              <Text
+                style={[
+                  Typography["Footnote / Regular"],
+                  { color: colors.Neutral["500"], marginTop: 28, marginBottom: 4 },
+                ]}
+              >
+                Код подтверждения
+              </Text>
+
+              <View style={s.codeRow}>
+                {code.map((value, i) => (
+                  <React.Fragment key={i}>
+                  <View
+                    style={[
+                      s.codeCell,
+                    ]}
+                  >
+                    <TextInput
+                      ref={el => (inputsRef.current[i] = el)}
+                      keyboardType="number-pad"
+                      maxLength={1}
+                      value={value}
+                      onChangeText={v => onChangeCode(i, v)}
+                      onKeyPress={({ nativeEvent }) => {
+                        if (nativeEvent.key === "Backspace") {
+                          const newCode = [...code];
+
+                          // Если ячейка НЕ пустая — просто очищаем
+                          if (newCode[i] !== "") {
+                            newCode[i] = "";
+                            setCode(newCode);
+                            return;
+                          }
+
+                          // Если пустая — прыгаем назад
+                          if (i > 0) {
+                            inputsRef.current[i - 1]?.focus();
+                            newCode[i - 1] = "";
+                            setCode(newCode);
+                          }
+                        }
+                      }}
+                      style={[
+                        s.codeInput,
+                        {
+                          color: codeError ? colors.Error[500] : "white",
+                        },
+                      ]}
+                    />
+                  </View>
+                    {/* Дефис после 3-го инпута */}
+                    {i === 2 && (
+                      <Text style={s.codeDash}>-</Text>
+                    )}
+                  </React.Fragment>
+                ))}
+              </View>
+
+              {timer > 0 ? (
+                <Text
+                  style={[
+                    Typography["Footnote / Regular"],
+                    {
+                      color: colors.Neutral["500"],
+                      marginTop: 20,
+                      textAlign: "center",
+                    },
+                  ]}
+                >
+                  Отправить код повторно через{" "}
+                  {`0${Math.floor(timer / 60)}`.slice(-2)}:
+                  {`0${timer % 60}`.slice(-2)}
+                </Text>
+              ) : (
+                <TouchableOpacity
+                  onPress={() => {
+                    setTimer(120);      // перезапуск таймера
+                    setCode(["", "", "", "", "", ""]);  // сброс кода
+                    setCodeError(false); // убрать ошибку
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text
+                    style={[
+                      Typography["Footnote / Regular"],
+                      {
+                        color: colors.Primary[500],
+                        marginTop: 20,
+                        textAlign: "left",
+                      },
+                    ]}
+                  >
+                    Отправить повторно
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
       </ScrollView>
 
       <View
@@ -180,12 +353,14 @@ export const Onboarding = () => {
         ]}
       >
         <GlassButton
-          title={step === 0 ? "Войти" : "Отправить код"}
-          onPress={nextStep}
-          style={[
-            s.button,
-            showErrors ? s.buttonError : {},
-          ]}
+          title={
+            step === 0 ? "Войти" :
+            step === 1 ? "Отправить код" :
+            "Подтвердить"
+          }
+          onPress={
+            step === 2 ? submitCode : nextStep
+          }
         />
       </View>
     </View>
@@ -225,5 +400,36 @@ const s = StyleSheet.create({
   },
   buttonError: {
     opacity: 0.6
-  }
+  },
+  codeBlock: {
+    width: ScreenWidth,
+    paddingHorizontal: 16,
+    marginTop: -60,
+  },
+
+  codeRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 12,
+  },
+
+  codeCell: {
+    width: 48,
+    height: 50,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#1A1A1E"
+  },
+
+  codeInput: {
+    fontSize: 28,
+    textAlign: "center",
+    width: "100%",
+  },
+  codeDash: {
+    color: colors.Neutral[500],
+    fontSize: 32,
+    alignSelf: "center",
+  },
 });
