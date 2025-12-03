@@ -12,7 +12,7 @@ export const MainNavigation = observer(() => {
   return (<>
 
     <Stack.Navigator
-    initialRouteName={"Main"}
+    initialRouteName={"OnBoarding"}
       >
     {/* userStore.userInfo?.email_verified_at ? 'Main'
       : 'SubscribeEmailConfirm' */}

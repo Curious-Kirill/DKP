@@ -18,12 +18,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Checkbox } from "../../core/components/checkbox/checkBox";
 import { PhoneInput } from "../../core/components/input/phoneInput";
 import { GlassButton } from "../../core/components/glass/glassButton";
+import { useNavigation } from "@react-navigation/native";
+import { navigateAndReset } from "../../core/utils/navigateAndReset";
 
 export const Onboarding = () => {
   const [step, setStep] = useState<number>(0);
   const [phone, setPhone] = useState("");
   const [accepted, setAccepted] = useState(false);
   const [triedSubmit, setTriedSubmit] = useState(false);
+  const navigation = useNavigation()
 
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
@@ -95,8 +98,7 @@ export const Onboarding = () => {
       setCodeError(true);
       return;
     }
-
-    Alert.alert("Код верный!");
+    navigateAndReset(navigation, 'Main')
   };
 
   return (
