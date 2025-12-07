@@ -6,13 +6,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-gesture-handler';
 import { createNavigationContainerRef, getStateFromPath, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { MainNavigation } from './src/screens/main-navigation';
+import stores from './store/store';
 
 export const navigationRef = createNavigationContainerRef();
 
 export default function App() {
 
   return (
-    <Provider >
+    <Provider state={stores}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         {/* <StatusBar hidden /> */}
         <NavigationContainer ref={navigationRef}>

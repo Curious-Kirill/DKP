@@ -1,0 +1,68 @@
+[
+  {
+    "id": 1,
+    "title": "Honda Civic",
+    "color": "Синий",
+    "number": "Б 456 АС 88"
+  },
+  {
+    "id": 2,
+    "title": "Toyota Corolla E150",
+    "color": "Лаймовый",
+    "number": "A 123 ВС 77"
+  },
+  {
+    "id": 3,
+    "title": "Ford Focus",
+    "color": "Красный",
+    "number": "В 789 ДЕ 99"
+  },
+  {
+    "id": 4,
+    "title": "Volkswagen Golf",
+    "color": "Чёрный",
+    "number": "Г 321 ЖЗ 00"
+  },
+  {
+    "id": 5,
+    "title": "Ford Focus",
+    "color": "Синий",
+    "number": "A 123 КС 45"
+  },
+  {
+    "id": 6,
+    "title": "Toyota Corolla",
+    "color": "Белый",
+    "number": "В 456 НР 78"
+  },
+  {
+    "id": 7,
+    "title": "Honda Civic",
+    "color": "Красный",
+    "number": "Е 789 ЛТ 12"
+  },
+  {
+    "id": 8,
+    "title": "Mazda 3",
+    "color": "Серебристый",
+    "number": "Ж 234 МУ 56"
+  },
+  {
+    "id": 9,
+    "title": "Mazda 3",
+    "color": "Серебристый",
+    "number": "Ж 234 МУ 56"
+  },
+  {
+    "id": 10,
+    "title": "Mazda 3",
+    "color": "Серебристый",
+    "number": "Ж 234 МУ 56"
+  },
+  {
+    "id": 11,
+    "title": "Mazda 3",
+    "color": "Серебристый",
+    "number": "Ж 234 МУ 56"
+  }
+]
