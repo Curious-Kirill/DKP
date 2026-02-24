@@ -8,8 +8,8 @@ const LOG_FILE_PATH = `${RNFS.DocumentDirectoryPath}/ifeelgood-log.txt`;
 const CLEAN_INTERVAL_DAYS = 3;
 const LAST_CLEAN_KEY = 'log_last_cleaned_at';
 
-function daysBetween(date1, date2) {
-  const diffMs = Math.abs(date2 - date1);
+function daysBetween(date1: Date, date2: Date): number {
+  const diffMs = Math.abs(date2.getTime() - date1.getTime());
   return diffMs / (1000 * 60 * 60 * 24);
 }
 
@@ -89,7 +89,8 @@ export async function downloadLogFile() {
     await RNFS.copyFile(sourcePath, targetPath);
     Alert.alert('Успех', `Файл сохранён в ${targetPath}`);
   } catch (err) {
-    Alert.alert('Ошибка', `Не удалось скачать: ${err.message}`);
+    const errorMessage = err instanceof Error ? err.message : 'Неизвестная ошибка';
+    Alert.alert('Ошибка', `Не удалось скачать: ${errorMessage}`);
   }
 }
 

@@ -10,23 +10,23 @@ import {
 import { colors } from "../../colors/colors";
 import { Typography } from "../../fonts/typography";
 import MaskInput, { Masks } from "react-native-mask-input";
-import { IconName24 } from "../icon/types";
 import { Icon } from "../icon/Icon";
 
 type Props = {
   value: string;
   onChange: (text: string) => void;
 
+  label?: string;
+  required?: boolean;
   error?: string;
   touched?: boolean;
 
   placeholder?: string;
   disabled?: boolean;
 
-  /** allows passing TextInput props (keyboardType etc.) */
-  inputProps?: TextInputProps;
+  onBlur?: () => void;
 
-//   icon?: IconName24;
+  inputProps?: TextInputProps;
 };
 const RUS_PHONE_MASK = [
   "+",
@@ -51,20 +51,33 @@ const RUS_PHONE_MASK = [
 export const PhoneInput: React.FC<Props> = ({
   value,
   onChange,
+  label,
+  required = false,
   error,
   touched,
   placeholder = "+7 (999) 999-99-99",
   disabled = false,
+  onBlur,
   inputProps = {},
-//   icon,
 }) => {
   const [focused, setFocused] = useState(false);
 
   const showError = touched && !!error;
 
+  const handleBlur = () => {
+    setFocused(false);
+    onBlur?.();
+  };
+
   return (
     <View style={s.container}>
-      {/* Входная строка */}
+      {label && (
+        <Text style={[Typography["Footnote / Regular"], s.label]}>
+          {label}
+          {required && <Text style={s.required}> *</Text>}
+        </Text>
+      )}
+
       <View
         style={[
           s.inputWrapper,
@@ -73,27 +86,17 @@ export const PhoneInput: React.FC<Props> = ({
           showError && s.errorBorder,
         ]}
       >
-        {/* Иконка слева */}
-        {/* {icon && <Icon
-          name={icon} // заменишь на свою иконку
-          size={24}
-          color={showError ? colors.Error["500"] : colors.Neutral["500"]}
-        />} */}
-
-        {/* Поле ввода */}
         <MaskInput
           value={value}
           onChangeText={(masked, unmasked) => {
-                // masked: "+7 (999) 123-45-67"
-                // unmasked: "79991234567"
-                onChange(masked);      // или unmasked — как тебе нужно
+                onChange(masked);
           }}
           mask={RUS_PHONE_MASK}
           placeholder={placeholder}
           placeholderTextColor={colors.Neutral["500"]}
           editable={!disabled}
           onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onBlur={handleBlur}
           style={[
             s.input,
             Typography["Body / Regular"],
@@ -104,7 +107,6 @@ export const PhoneInput: React.FC<Props> = ({
         />
       </View>
 
-      {/* Ошибка */}
       {showError && (
         <View style={s.errorContainer}>
           <Icon name="exclamation-circle-outline" size={24} color={colors.Error["500"]} />
@@ -125,6 +127,16 @@ export const PhoneInput: React.FC<Props> = ({
 const s = StyleSheet.create({
   container: {
     width: "100%",
+    marginBottom: 16,
+  },
+
+  label: {
+    color: colors.Neutral["500"],
+    marginBottom: 6,
+  },
+
+  required: {
+    color: colors.Error["500"],
   },
 
   inputWrapper: {

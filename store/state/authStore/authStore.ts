@@ -1,293 +1,197 @@
 import { makeAutoObservable } from 'mobx';
-import { deleteProfile, forgotPasswordApi, login, registration } from './authStore.api';
-import userStore from '../userStore/userStore';
-import { deleteAuthTokenToStorage, getAuthTokenFromStorage, saveAuthTokenToStorage } from '../../../app/core/utils/bearer-token';
-import { UserInfo } from '../userStore/models/models';
-import { LoginByUserPasswordModel, LoginByUserPasswordState, RegisterFormModel, RegisterFormState } from './models/models';
+import { sendCodeApi, verifyCodeApi, logoutApi, getCurrentUserApi, updatePersonApi, archiveUserApi } from './authStore.api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { updateFirebaseMessagingToken } from '../../../app/core/firebase/firebase';
-import { errorToast, successToast } from '../../../app/core/components/toast/toast';
-import { updateDeviceResultsTestApi } from '../testingStore/testingStore.api';
-import { stripHtmlTags } from '../../../app/core/utils/stripHtmlTags';
-import { TimeZone } from '../../../app/hooks/useTimezone';
-import aiChatStore from '../ai-chat/ai-chatStore';
-import articlesStore from '../articlesStore/articlesStore';
+import { setAuthToken, getAuthTokenFromStorage } from '../../../src/core/utils/bearer-token';
+
+export interface UserSubscription {
+  id: number;
+  name: string;
+  duration: number;
+  valid_thru: string;
+}
+
+export interface User {
+  id: number;
+  name: string;
+  avatar: string | null;
+  created_at: string;
+  sub?: UserSubscription | null;
+}
 
 class AuthStore {
-  isAuthenticated = false; // Авторизован ли пользователь
-  isLoading = false; // Состояние загрузки
-  isInitialized = false;
-  isConnected = false;
-  isOnBoarded = false;
-  access_token: string = '';
-  userInfo: UserInfo | null = null;
+  isAuthenticated = false;
+  isLoading = false;
+  user: User | null = null;
+  phoneNumber: string = '';
+  requestId: string = '';
   errorMessage: string = '';
-  loginByUserPassword: LoginByUserPasswordState = {loginInputError: '', passwordInputError: ''};
-  registerByPromocode: RegisterFormState = {
-    nameInputError: '',
-    last_nameInputError: '',
-    phoneInputError: '',
-    promocodeInputError: '',
-    passwordInputError: '',
-    password_confirmationInputError: '',
-    emailInputError: '',
-   };
-   registerByNumDoc: RegisterFormState = {
-    phoneInputError: '',
-    passwordInputError: '',
-    password_confirmationInputError: '',
-    emailInputError: '',
-    birthdayInputError: '',
-    num_docInputError: '',
-   };
 
   constructor() {
-    this.init();
-    makeAutoObservable(this); // Делаем объект реактивным
+    makeAutoObservable(this);
   }
 
-  init = async () => {
-    await this.checkIsOnBoarded();
-    await this.checkAuthUser();
-    this.isInitialized = true;
+  setPhoneNumber = (phone: string) => {
+    this.phoneNumber = phone;
   };
 
-  checkAuthUser = async () => {
-    const token = await getAuthTokenFromStorage();
-    if (token) {
-      this.setToken(token);
-      console.log('TOKEN', token);
-      this.isAuthenticated = true;
-      console.log('getProfile');
-      await userStore.getProfile();
-    }
-
-  };
-
-  setToken = async (token) => {
-    this.access_token = token;
-    await saveAuthTokenToStorage(token);
-  };
-  setIsConnected = async (state) => {
-    this.isConnected = state;
-  };
-  //Обработка ошибок логина
-  clearEmailError = () => {
-    this.loginByUserPassword.loginInputError = '';
-  };
-  clearPasswordError = () => {
-    this.loginByUserPassword.passwordInputError =  '';
-  };
-  clearMessageError = () => {
-    this.errorMessage =  '';
-  };
-
-  fillEmailError = (error: string) => {
-    this.loginByUserPassword.loginInputError = error;
-  };
-  fillPasswordError = (error: string) => {
-    this.loginByUserPassword.passwordInputError =  error;
-  };
-  //Обработка ошибок регистрации по промокоду
-  fillRegisterByPromocodeInputError = (field: string, error: string) => {
-    this.registerByPromocode[`${field}InputError`] =  error;
-  };
-  clearRegisterByPromocodeInputError = (field: string) => {
-    this.registerByPromocode[`${field}InputError`] =  '';
-  };
-  clearAllRegisterByPromocodeInputError = () => {
-    this.registerByPromocode = {
-    nameInputError: '',
-    last_nameInputError: '',
-    phoneInputError: '',
-    promocodeInputError: '',
-    passwordInputError: '',
-    password_confirmationInputError: '',
-    emailInputError: '',
-   };
-  };
-
-  //Обработка ошибок регистрации по договору
-  fillRegisterByNumDocInputError = (field: string, error: string) => {
-    this.registerByNumDoc[`${field}InputError`] =  error;
-  };
-  clearRegisterByNumDocInputError = (field: string) => {
-    this.registerByNumDoc[`${field}InputError`] =  '';
-  };
-  clearAllRegisterByNumDocInputError = () => {
-    this.registerByNumDoc = {
-      phoneInputError: '',
-      passwordInputError: '',
-      password_confirmationInputError: '',
-      emailInputError: '',
-      birthdayInputError: '',
-      num_docInputError: '',
-     };
-  };
-
-  async login(model: LoginByUserPasswordModel, callBack: ()=>void) {
-    this.isLoading = true;
-    console.log("login")
+  clearError = () => {
     this.errorMessage = '';
-    await login(model)
-      .then((result)=>{
-        console.log('THEN');
-        if (!model.email) {this.loginByUserPassword.loginInputError = 'Заполните поле';}
-        if (!model.password) {this.loginByUserPassword.passwordInputError = 'Заполните поле';}
-        console.log(result.data);
-        if (result.data) {
-        this.setToken(result.data.access_token);
-        userStore.setUser(result.data.user);
-        this.setIsOnBoarded();
-        console.log('login updateFirebaseMessagingToken');
-        updateFirebaseMessagingToken()
-          .then(res=> console.log('updateFirebaseMessagingToken', res.data))
-          .catch((err)=>{
-            console.log('updateFirebaseMessagingToken Error',err.message);
-            errorToast(err.message);
-          });
-        this.access_token && callBack();
-      }
-      })
-      .catch((err)=>{
-        console.log('login ERROR',err.response.data);
+  };
 
-        if (err.response.data.error || err.response.data.message) {
-
-          this.errorMessage = err.response.data.error;
-          errorToast('Неправильно введён логин или пароль');
-        }
-        else {
-          this.errorMessage = 'Неизвестная ошибка';
-          errorToast('Неизвестная ошибка');
-        }
-      })
-      .finally(()=>{this.isLoading = false;});
-      // this.isLoading = false;
-  }
-  async register(model: RegisterFormModel, callBack: ()=>void) {
+  sendCode = async (phoneNumber: string): Promise<boolean> => {
     this.isLoading = true;
     this.errorMessage = '';
-    await registration(model)
-      .then(async (result)=>{
-        console.log('THEN');
-        console.log(result.data);
-        if (result.data) {
-        this.setToken(result.data.token);
-        userStore.setUser(result.data.data.user);
-        const token = await AsyncStorage.getItem('fcm_token') || '';
-        console.log('updatedResultsTest',token, TimeZone);
-        if (token) {
-          console.log(token, TimeZone);
-          await updateDeviceResultsTestApi(token, TimeZone)
-          .then(res=>console.log('updatedResultsTestApi'))
-          .catch(err=>{
-            console.log('updateDeviceResultsTestApi ERROR',err.message);
-          });
-        }
-        await updateFirebaseMessagingToken()
-          .then(res=> console.log(res.data))
-          .catch((err)=>{
-            console.log('updateFirebaseMessagingToken Error',err.message);
-            errorToast(err.message);
-          });
+    this.phoneNumber = phoneNumber;
+
+    try {
+      const response = await sendCodeApi(phoneNumber);
+      if (response.data.success) {
+        this.requestId = response.data.request_id;
         this.isLoading = false;
-        this.access_token && callBack();
+        return true;
       }
-      })
-      .catch((err)=>{
-        console.log('registration ERROR',err.response.data.errors);
-        if (err.response.data.errors.promocode) {
-          console.log('Full error response:', err.response.data.errors.promocode); // Полный JSON ошибки
+      this.isLoading = false;
+      return false;
+    } catch (error: any) {
+      this.isLoading = false;
+      if (error.response?.data?.message) {
+        this.errorMessage = error.response.data.message;
+      } else {
+        this.errorMessage = 'Ошибка отправки кода';
+      }
+      return false;
+    }
+  };
 
-          this.errorMessage = err.response.data.errors.promocode[0];
-          // this.errorMessage = 'Промокод не найден';
-
-          errorToast(this.errorMessage);
-        }
-        else if (err.response.data.errors.num_doc){
-          this.errorMessage = err.response.data.errors.num_doc[0].replaceAll('<br>', '\n');
-          errorToast(this.errorMessage, '', 8000);
-        }
-        else if (err.response.data.errors.email){
-          this.errorMessage = err.response.data.errors.email[0];
-          errorToast(this.errorMessage);
-        }
-        else {
-          this.errorMessage = 'Неизвестная ошибка';
-          errorToast('Неизвестная ошибка');
-        }
-      })
-      .finally(()=>{this.isLoading = false;});
-      // this.isLoading = false;
-  }
-
-  async delete(callBack: ()=>void) {
+  verifyCode = async (code: string): Promise<boolean> => {
     this.isLoading = true;
     this.errorMessage = '';
-    await deleteProfile()
-      .then((result)=>{
-        console.log(result.data);
-        if (result.data) {
-          this.isAuthenticated = false;
-          this.access_token = '';
-          deleteAuthTokenToStorage();
-          callBack();
-      }
-      })
-      .catch((err)=>{
-        console.log('ERROR');
-        this.errorMessage = err.message;
 
-      });
-      // .finally(()=>{this.isLoading = false;});
-      this.isLoading = false;
-  }
-  async forgotPassword(email: string) {
-    this.isLoading = true;
-    const model = {
-      email: email,
-    };
-    await forgotPasswordApi(model)
-      .then((result)=>{
-        console.log('result.status', result.status);
-        if (result.status === 200) {
-          successToast('Вам отправлено на почту письмо!');
+    try {
+      const response = await verifyCodeApi(this.phoneNumber, this.requestId, code);
+      if (response.data.success) {
+        this.user = response.data.user;
+        this.isAuthenticated = true;
+        if (response.data.token) {
+          setAuthToken(response.data.token);
         }
-      })
-      .catch((err)=>{
-        console.log('ERROR forgotpassword', err);
-        this.errorMessage = err.message;
-        // errorToast(this.errorMessage)
-        errorToast('Такой email не зарегистрирован');
-      });
-      // .finally(()=>{this.isLoading = false;});
+        await AsyncStorage.setItem('isAuthenticated', 'true');
+        this.isLoading = false;
+        return true;
+      }
       this.isLoading = false;
-  }
-  async checkIsOnBoarded() {
-    const isBoarded = await AsyncStorage.getItem('isOnBoarded');
-    console.log('checkIsOnBoarded isBoarded',isBoarded);
-    if (isBoarded) {
-      this.isOnBoarded = true;
+      return false;
+    } catch (error: any) {
+      this.isLoading = false;
+      if (error.response?.status === 401) {
+        this.errorMessage = 'Неверный код';
+      } else if (error.response?.data?.message) {
+        this.errorMessage = error.response.data.message;
+      } else {
+        this.errorMessage = 'Ошибка проверки кода';
+      }
+      return false;
     }
-  }
+  };
 
-  async setIsOnBoarded() {
-    await AsyncStorage.setItem('isOnBoarded', 'true');
-    this.isOnBoarded = true;
-     const isBoarded = await AsyncStorage.getItem('isOnBoarded');
-    console.log('setIsOnBoarded isBoarded',isBoarded);
-  }
-
-  // Выход из аккаунта
-  async logout() {
+  logout = async () => {
+    try {
+      await logoutApi();
+    } catch (error) {
+    }
     this.isAuthenticated = false;
-    this.access_token = '';
-    aiChatStore.clearMessages();
-    articlesStore.clearUserArticles();
-    await deleteAuthTokenToStorage();
-    await AsyncStorage.removeItem('testModalShownTime');
-  }
+    this.user = null;
+    this.phoneNumber = '';
+    this.requestId = '';
+    setAuthToken(null);
+    await AsyncStorage.removeItem('isAuthenticated');
+  };
+
+  checkAuth = async () => {
+    const isAuth = await AsyncStorage.getItem('isAuthenticated');
+    if (isAuth === 'true') {
+      const token = await getAuthTokenFromStorage();
+      if (token) {
+        setAuthToken(token);
+      }
+      try {
+        const response = await getCurrentUserApi();
+        if (response.data.success) {
+          this.user = response.data.user;
+          this.isAuthenticated = true;
+        }
+      } catch (error) {
+        this.isAuthenticated = false;
+        setAuthToken(null);
+        await AsyncStorage.removeItem('isAuthenticated');
+      }
+    }
+  };
+
+  updateAvatar = async (color: string, animal: string): Promise<boolean> => {
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    try {
+      const response = await updatePersonApi({
+        avatar: {
+          color,
+          animal,
+        },
+      });
+
+      if (response.data.success) {
+        const userResponse = await getCurrentUserApi();
+        if (userResponse.data.success) {
+          this.user = userResponse.data.user;
+        }
+        this.isLoading = false;
+        return true;
+      }
+
+      this.isLoading = false;
+      return false;
+    } catch (error: any) {
+      this.isLoading = false;
+      if (error.response?.data?.message) {
+        this.errorMessage = error.response.data.message;
+      } else {
+        this.errorMessage = 'Ошибка обновления аватара';
+      }
+      return false;
+    }
+  };
+
+  archiveUser = async (): Promise<boolean> => {
+    if (!this.user) {
+      this.errorMessage = 'Пользователь не найден';
+      return false;
+    }
+
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    try {
+      const response = await archiveUserApi(this.user.id);
+
+      if (response.data.success) {
+        this.isLoading = false;
+        return true;
+      }
+
+      this.isLoading = false;
+      this.errorMessage = response.data.message || 'Не удалось архивировать аккаунт';
+      return false;
+    } catch (error: any) {
+      this.isLoading = false;
+      if (error.response?.data?.message) {
+        this.errorMessage = error.response.data.message;
+      } else {
+        this.errorMessage = 'Ошибка архивации аккаунта';
+      }
+      return false;
+    }
+  };
 }
 
 const authStore = new AuthStore();

@@ -1,4 +1,3 @@
-// LiquidBottomNavigatorV2.tsx - более сложная версия с плавными переходами
 import React, { useRef, useEffect } from 'react';
 import {
   View,

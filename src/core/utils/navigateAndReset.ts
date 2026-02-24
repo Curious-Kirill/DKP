@@ -1,9 +1,13 @@
 import { CommonActions } from "@react-navigation/native";
 
-export const navigateAndReset = (navigation, routeName, params = {}) => {
+export const navigateAndReset = (
+  navigation: { dispatch: Function },
+  routeName: string,
+  params: Record<string, unknown> = {}
+) => {
     navigation.dispatch(
       CommonActions.reset({
-        index: 0, // Индекс указывает, какая страница будет начальной в стеке
+        index: 0,
         routes: [{ name: routeName, params }],
       })
     );

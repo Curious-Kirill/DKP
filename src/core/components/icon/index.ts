@@ -14,6 +14,7 @@ export * from '../../../../assets/icons//16/Xlsx16';
 export * from '../../../../assets/icons//20/ArrowDownCircle20';
 export * from '../../../../assets/icons//20/ArrowUpCircle20';
 export * from '../../../../assets/icons//20/ArrowsUpDown20';
+export * from '../../../../assets/icons//20/DkpArrow20';
 export * from '../../../../assets/icons//20/ChevronDown20';
 export * from '../../../../assets/icons//20/ChevronLeft20';
 export * from '../../../../assets/icons//20/ChevronRight20';

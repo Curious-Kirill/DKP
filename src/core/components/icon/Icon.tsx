@@ -4,6 +4,9 @@ import React from 'react';
 import { iconMap } from './iconMap';
 import { IconName, IconSize } from './types';
 
+type IconComponent = React.FC<{ color?: string }>;
+type IconSizeMap = Partial<Record<IconSize, IconComponent>>;
+
 export const Icon = ({
   name,
   size = 24,
@@ -13,14 +16,10 @@ export const Icon = ({
   size?: IconSize;
   color?: string;
 }) => {
-  const entry =
-    iconMap[name][size] ||
-    iconMap[name]['24'] ||
-    iconMap[name]['20'] ||
-    iconMap[name]['16'];
+  const iconEntry = iconMap[name] as IconSizeMap;
+  const Component = iconEntry[size] || iconEntry[24] || iconEntry[20] || iconEntry[16];
 
-  if (!entry) return null;
+  if (!Component) return null;
 
-  const Component = entry;
   return <Component color={color} />;
 };

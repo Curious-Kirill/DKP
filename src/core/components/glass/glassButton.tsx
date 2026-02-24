@@ -20,6 +20,7 @@ type Props = {
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   buttonStyle?: StyleProp<ViewStyle>;
+  disabled?: boolean;
 
   /** Liquid Glass props */
   effect?: "clear" | "regular" | "none";
@@ -33,6 +34,7 @@ export const GlassButton: React.FC<Props> = ({
   onPress,
   style,
   buttonStyle,
+  disabled = false,
 
   // LiquidGlass props defaults
   effect = "regular",
@@ -55,13 +57,13 @@ console.log("LiquidGlass:", isLiquidGlassSupported);
   if (supported) {
     return (
       <LiquidGlassView
-        interactive={interactive}
+        interactive={interactive && !disabled}
         effect={effect}
         tintColor={tintColor}
         colorScheme={colorScheme}
-        style={[styles.glassContainer, style]}
+        style={[styles.glassContainer, style, disabled && styles.disabled]}
       >
-        <TouchableOpacity style={[styles.buttonInner, buttonStyle]} onPress={onPress}>
+        <TouchableOpacity style={[styles.buttonInner, buttonStyle]} onPress={onPress} disabled={disabled}>
           <Text style={[Typography["Subheadline / Emphasized"], { color: textColor }]}>
             {title}
           </Text>
@@ -73,8 +75,9 @@ console.log("LiquidGlass:", isLiquidGlassSupported);
   /** Fallback for iOS < 26 and Android */
   return (
     <TouchableOpacity
-      style={[styles.fallbackContainer, style, buttonStyle]}
+      style={[styles.fallbackContainer, style, buttonStyle, disabled && styles.disabled]}
       onPress={onPress}
+      disabled={disabled}
     >
       <Text style={[Typography["Subheadline / Emphasized"], { color: "white" }]}>
         {title}
@@ -104,5 +107,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.Primary["600"],
     justifyContent: "center",
     alignItems: "center",
+  },
+
+  disabled: {
+    opacity: 0.5,
   },
 });

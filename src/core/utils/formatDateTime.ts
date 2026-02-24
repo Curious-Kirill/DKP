@@ -73,7 +73,7 @@ export function toISOStringNoTimezone(date: Date, time: string): string {
   return `${year}-${month}-${day}T${hour}:${minute}:00.000Z`;
 }
 
-export function getDominantMonthFromLastTest(lastTest) {
+export function getDominantMonthFromLastTest(lastTest: { created_at?: string } | null) {
   if (!lastTest || !lastTest.created_at) return null;
 
   const startDate = new Date(lastTest.created_at);
@@ -106,8 +106,7 @@ export function getDominantMonthFromLastTest(lastTest) {
   return `${getMonthName(dominantMonthIndex)} ${dominantYear}`;
 }
 
-// вспомогательная функция для русских месяцев
-function getMonthName(index) {
+function getMonthName(index: number): string {
   const months = [
     'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
     'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'

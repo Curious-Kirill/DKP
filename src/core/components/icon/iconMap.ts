@@ -1,6 +1,6 @@
 
 // AUTO-GENERATED — DO NOT EDIT MANUALLY
-import * as Icons from './index.ts';
+import * as Icons from './index';
 
 export const iconMap = {
   'account-balance': {
@@ -191,6 +191,9 @@ export const iconMap = {
   },
   'devices-outline': {
     24: Icons.DevicesOutline24,
+  },
+  'dkp-arrow': {
+    20: Icons.DkpArrow20,
   },
   'document-text': {
     24: Icons.DocumentText24,

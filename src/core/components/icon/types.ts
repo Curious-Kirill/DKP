@@ -61,6 +61,7 @@ export type IconName =
   | 'dashboard-outline'
   | 'devices'
   | 'devices-outline'
+  | 'dkp-arrow'
   | 'document-text'
   | 'document-text-outline'
   | 'double-check'

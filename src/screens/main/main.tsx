@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator } from "react-native";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, RefreshControl } from "react-native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { colors } from "../../core/colors/colors";
 import { Typography } from "../../core/fonts/typography";
 import { hexToRgba } from "../../core/utils/hexToRGBA";
@@ -8,179 +10,108 @@ import { Icon } from "../../core/components/icon/Icon";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RadialBackground } from "../../core/components/radialBG/RadialBackground";
 import { observer } from "mobx-react-lite";
-import { ContractItemInfo } from "../../../store/state/contractsStore/models/models";
 import contractsStore from "../../../store/state/contractsStore/contractsStore";
+import { Contract } from "../../../store/state/contractsStore/contractsStore.api";
 import { LiquidBottomNavigatorV2 } from "./LiquidBottomNavigatorV2";
-
-// Моковые данные, если стор не готов
-const mockContracts: ContractItemInfo[] = [
-  {
-    id: 1,
-    title: "Honda Civic",
-    color: "Синий",
-    number: "Б 456 АС 88"
-  },
-  {
-    id: 2,
-    title: "Toyota Corolla E150",
-    color: "Лаймовый",
-    number: "A 123 ВС 77"
-  },
-  {
-    id: 3,
-    title: "Ford Focus",
-    color: "Красный",
-    number: "В 789 ДЕ 99"
-  },
-  {
-    id: 4,
-    title: "Volkswagen Golf",
-    color: "Чёрный",
-    number: "Г 321 ЖЗ 00"
-  },
-  {
-    id: 5,
-    title: "Ford Focus",
-    color: "Синий",
-    number: "A 123 КС 45"
-  },
-  {
-    id: 6,
-    title: "Toyota Corolla",
-    color: "Белый",
-    number: "В 456 НР 78"
-  },
-  {
-    id: 7,
-    title: "Honda Civic",
-    color: "Красный",
-    number: "Е 789 ЛТ 12"
-  },
-  {
-    id: 8,
-    title: "Mazda 3",
-    color: "Серебристый",
-    number: "Ж 234 МУ 56"
-  },
-  {
-    id: 9,
-    title: "Mazda 3",
-    color: "Серебристый",
-    number: "Ж 234 МУ 56"
-  },
-  {
-    id: 10,
-    title: "Mazda 3",
-    color: "Серебристый",
-    number: "Ж 234 МУ 56"
-  },
-  {
-    id: 11,
-    title: "Mazda 3",
-    color: "Серебристый",
-    number: "Ж 234 МУ 56"
-  }
-];
+import { ContractBottomSheet, ContractBottomSheetRef } from "../../components/ContractBottomSheet";
 
 export const MainScreen = observer(() => {
+  const navigation = useNavigation<any>();
+  const bottomSheetRef = useRef<ContractBottomSheetRef>(null);
   const [tab, setTab] = useState<"contracts" | "drafts">("contracts");
-  const [isLoading, setIsLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [activeNavTab, setActiveNavTab] = useState<'main' | 'create' | 'profile'>('main');
+  const [isBottomSheetOpen, setIsBottomSheetOpen] = useState(false);
 
-  // Определяем, какой список показывать
-  const currentList = tab === "contracts" 
-    ? contractsStore.contractsList.length > 0 ? contractsStore.contractsList : mockContracts
-    : contractsStore.draftsList;
-
+  const currentList = tab === "contracts" ? contractsStore.contracts : contractsStore.drafts;
   const isEmpty = currentList.length === 0;
+  const isLoading = contractsStore.isLoading;
 
-  // Загрузка данных (если используем стор)
-  useEffect(() => {
-    const loadData = async () => {
-      if (contractsStore.contractsList.length === 0) {
-        setIsLoading(true);
-        // Имитация загрузки данных
-        setTimeout(() => {
-          contractsStore.setContractItems(mockContracts, 'contracts');
-          setIsLoading(false);
-        }, 500);
-      }
-    };
-    loadData();
+  const loadContracts = useCallback(async () => {
+    await contractsStore.fetchContracts(1, 50);
   }, []);
 
-  // Обработчик изменения таба
+  useFocusEffect(
+    useCallback(() => {
+      setActiveNavTab('main');
+      loadContracts();
+    }, [loadContracts])
+  );
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await loadContracts();
+    setRefreshing(false);
+  }, [loadContracts]);
+
   const handleTabChange = (newTab: "contracts" | "drafts") => {
     setTab(newTab);
-    if (newTab === "drafts" && contractsStore.draftsList.length === 0) {
-      setIsLoading(true);
-      setTimeout(() => {
-        contractsStore.setContractItems([], 'drafts');
-        setIsLoading(false);
-      }, 300);
-    }
   };
 
   // Обработчик навигации
   const handleNavPress = (navTab: 'main' | 'create' | 'profile') => {
     setActiveNavTab(navTab);
-    // Здесь можно добавить логику навигации между экранами
     switch (navTab) {
       case 'create':
-        // Навигация на экран создания договора
-        console.log('Переход на экран создания ДКП');
+        navigation.navigate('EditContract');
         break;
       case 'profile':
-        // Навигация на экран профиля
-        console.log('Переход на экран профиля');
+        navigation.navigate('Profile');
         break;
-      // case 'main' уже активен
     }
   };
 
-  // Рендер элемента списка
-  const renderContractItem = ({ item, index }: { item: ContractItemInfo, index: number }) => {
+  const renderContractItem = ({ item, index }: { item: Contract, index: number }) => {
     const isFirst = index === 0;
     const isLast = index === currentList.length - 1;
+    const carModel = item.car?.model || 'Автомобиль';
+    const carColor = item.car?.color || '';
+    const carPlates = item.car?.plates || '';
 
     return (
-    <TouchableOpacity 
+      <TouchableOpacity
         style={[
-        s.contractCard,
-        isFirst && s.firstCard,
-        isLast && s.lastCard,]}
-        onPress={() => console.log("Нажали на договор", item.id)}
+          s.contractCard,
+          isFirst && s.firstCard,
+          isLast && s.lastCard,
+        ]}
+        onPress={() => bottomSheetRef.current?.open(item.id)}
       >
-      <View style={s.contractInfo}>
-        <Text style={[Typography["Headline / Regular"], s.contractTitle]}>
-          {item.title}
-        </Text>
-        <View style={s.contractDetails}>
-          <View style={s.colorBadge}>
-            {/* <View style={[s.colorDot, { backgroundColor: getColorHex(item.color) }]} /> */}
-            <Text style={[Typography["Footnote / Regular"], s.colorText]}>
-              {item.color}
+        <View style={s.contractInfo}>
+          <Text style={[Typography["Headline / Regular"], s.contractTitle]}>
+            {carModel}
+          </Text>
+          <View style={s.contractDetails}>
+            {carColor ? (
+              <>
+                <View style={s.colorBadge}>
+                  <Text style={[Typography["Footnote / Regular"], s.colorText]}>
+                    {carColor}
+                  </Text>
+                </View>
+                <Text style={[s.contractNumber, { color: hexToRgba("#EBEBF5", 0.3) }]}>
+                  {'• '}
+                </Text>
+              </>
+            ) : null}
+            <Text style={[Typography["Footnote / Regular"], s.contractNumber]}>
+              {carPlates || `${item.price.toLocaleString()} ₽`}
             </Text>
           </View>
-          <Text style={[s.contractNumber, {color: hexToRgba("#EBEBF5", 0.3)}]}>
-          {'• '}
-          </Text>
-          <Text style={[Typography["Footnote / Regular"], s.contractNumber]}>
-             {item.number}
-          </Text>
         </View>
-      </View>
-      <Icon 
-        name='arrow-right'
-        size={20} 
-        color={colors.Neutral[500]}
-      />
-    </TouchableOpacity>
-  )};
+        <Icon
+          name='dkp-arrow'
+          size={20}
+          color={colors.Neutral[500]}
+        />
+      </TouchableOpacity>
+    );
+  };
 
   return (
-    <SafeAreaView style={s.root}>
-      <RadialBackground />
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaView style={s.root}>
+        <RadialBackground />
       
       {/* ---------- HEADER ---------- */}
       <Text style={[Typography["Large Title / Emphasized"], s.header]}>
@@ -259,7 +190,7 @@ export const MainScreen = observer(() => {
 
             <TouchableOpacity
               style={s.createButton}
-              onPress={() => console.log("Создать договор")}
+              onPress={() => navigation.navigate('CreateContract')}
             >
               <Text style={[Typography["Subheadline / Emphasized"], { color: "white" }]}>
                 Создать
@@ -267,38 +198,40 @@ export const MainScreen = observer(() => {
             </TouchableOpacity>
           </View>
         ) : (
-          // ---------- LIST OF CONTRACTS ----------
-          <FlatList
-            data={currentList}
-            renderItem={renderContractItem}
-            keyExtractor={(item) => item.id.toString()}
-            contentContainerStyle={s.listContainer}
-            showsVerticalScrollIndicator={false}
-            ItemSeparatorComponent={() => <View style={s.separator} />}
-          />
+          <View style={s.listWrapper}>
+            <FlatList
+              data={currentList}
+              renderItem={renderContractItem}
+              keyExtractor={(item) => item.id.toString()}
+              contentContainerStyle={s.listContainer}
+              showsVerticalScrollIndicator={false}
+              ItemSeparatorComponent={() => <View style={s.separator} />}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  tintColor={colors.Primary[500]}
+                />
+              }
+            />
+          </View>
         )}
       </View>
-        <LiquidBottomNavigatorV2
-          activeTab={activeNavTab}
-          onTabPress={handleNavPress}
+        {!isBottomSheetOpen && (
+          <LiquidBottomNavigatorV2
+            activeTab={activeNavTab}
+            onTabPress={handleNavPress}
+          />
+        )}
+
+        <ContractBottomSheet
+          ref={bottomSheetRef}
+          onSheetChange={setIsBottomSheetOpen}
         />
-      
-    </SafeAreaView>
+      </SafeAreaView>
+    </GestureHandlerRootView>
   );
 });
-
-// Вспомогательная функция для преобразования цвета в HEX
-const getColorHex = (colorName: string): string => {
-  const colorMap: Record<string, string> = {
-    "Синий": "#007AFF",
-    "Лаймовый": "#32D74B",
-    "Красный": "#FF453A",
-    "Чёрный": "#1C1C1E",
-    "Белый": "#FFFFFF",
-    "Серебристый": "#8E8E93",
-  };
-  return colorMap[colorName] || "#8E8E93";
-};
 
 const s = StyleSheet.create({
   root: {
@@ -353,15 +286,19 @@ const s = StyleSheet.create({
     alignItems: "center",
   },
 
-  listContainer: {
+  listWrapper: {
+    flex: 1,
     paddingHorizontal: 20,
+  },
+
+  listContainer: {
+    backgroundColor: '#1C1C23',
+    borderRadius: 16,
     paddingBottom: 20,
-    borderRadius: 12,
-    overflow: 'hidden'
   },
 
   contractCard: {
-    backgroundColor: '#1c1c24',
+    backgroundColor: '#1C1C23',
     padding: 16,
     flexDirection: "row",
     alignItems: "center",

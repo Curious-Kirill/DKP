@@ -20,8 +20,15 @@ import { PhoneInput } from "../../core/components/input/phoneInput";
 import { GlassButton } from "../../core/components/glass/glassButton";
 import { useNavigation } from "@react-navigation/native";
 import { navigateAndReset } from "../../core/utils/navigateAndReset";
+import authStore from "../../../store/state/authStore/authStore";
+import { observer } from "mobx-react";
+import { downloadUserAgreement } from "../../core/utils/userAgreementPdfGenerator";
 
-export const Onboarding = () => {
+const formatPhoneForApi = (maskedPhone: string): string => {
+  return maskedPhone.replace(/[\s\(\)\-]/g, '');
+};
+
+export const Onboarding = observer(() => {
   const [step, setStep] = useState<number>(0);
   const [phone, setPhone] = useState("");
   const [accepted, setAccepted] = useState(false);
@@ -40,7 +47,7 @@ export const Onboarding = () => {
   const [timer, setTimer] = useState(120);
   const inputsRef = useRef<Array<any>>([]);
 
-  const nextStep = () => {
+  const nextStep = async () => {
     if (step === 0) {
       scrollRef.current?.scrollTo({
         y: ScreenHeight+200,
@@ -50,12 +57,16 @@ export const Onboarding = () => {
       return;
     }
 
-    // submit
     setTriedSubmit(true);
 
     if (isPhoneValid && isCheckboxValid) {
-      // Alert.alert("Отправляем код на номер", phone);
-      setStep(2)
+      const formattedPhone = formatPhoneForApi(phone);
+      const success = await authStore.sendCode(formattedPhone);
+      if (success) {
+        setStep(2);
+      } else {
+        Alert.alert('Ошибка', authStore.errorMessage || 'Не удалось отправить код');
+      }
     }
   };
 
@@ -86,7 +97,7 @@ export const Onboarding = () => {
       inputsRef.current[index + 1]?.focus();
     }
   };
-  const submitCode = () => {
+  const submitCode = async () => {
     const entered = code.join("");
 
     if (entered.length < 6) {
@@ -94,11 +105,12 @@ export const Onboarding = () => {
       return;
     }
 
-    if (entered !== "111111") { // пример неправильного кода
+    const success = await authStore.verifyCode(entered);
+    if (success) {
+      navigateAndReset(navigation, 'Main');
+    } else {
       setCodeError(true);
-      return;
     }
-    navigateAndReset(navigation, 'Main')
   };
 
   return (
@@ -181,6 +193,7 @@ export const Onboarding = () => {
                         Typography["Subheadline / Regular"],
                         { color: colors.Primary["500"] },
                       ]}
+                      onPress={downloadUserAgreement}
                     >
                       политикой конфиденциальности
                       </Text>
@@ -266,7 +279,7 @@ export const Onboarding = () => {
                     ]}
                   >
                     <TextInput
-                      ref={el => (inputsRef.current[i] = el)}
+                      ref={el => { inputsRef.current[i] = el; }}
                       keyboardType="number-pad"
                       maxLength={1}
                       value={value}
@@ -367,7 +380,7 @@ export const Onboarding = () => {
       </View>
     </View>
   );
-};
+});
 
 
 const s = StyleSheet.create({
